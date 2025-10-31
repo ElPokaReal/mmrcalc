@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root {
+  --dota-red: #c23c2a;
+  --dota-orange: #e85d2a;
+  --dota-dark: #0a0a0a;
+  --dota-darker: #050505;
+  --dota-gray: #1a1a1a;
+  --dota-light-gray: #2a2a2a;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Dota 2 themed scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--dota-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--dota-red);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--dota-orange);
+}
