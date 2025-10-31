@@ -206,13 +206,21 @@ export default function SessionTracker() {
       
       if (avgPerGame < 0) {
         // Calculate wins needed in next X games to break even
+        const mmrDeficit = Math.abs(currentChange);
         const nextGames = 5;
-        const winsNeeded = Math.ceil((Math.abs(currentChange) / avgWinMmr + nextGames) / 2);
+        const winsNeeded = Math.ceil((mmrDeficit + (nextGames * Math.abs(avgLossMmr))) / (avgWinMmr + Math.abs(avgLossMmr)));
+        
+        // Check if it's a severe losing streak
+        const lossStreak = losses - wins;
+        const isSevere = losses >= 5 || lossStreak >= 3;
+        
         winRateAdvice = {
-          type: 'recover',
+          type: isSevere ? 'severe' : 'recover',
           winsNeeded: Math.min(winsNeeded, nextGames),
           totalGames: nextGames,
-          currentChange
+          currentChange,
+          lossStreak: isSevere ? lossStreak : 0,
+          totalLosses: losses
         };
       } else if (wins > losses + 2) {
         winRateAdvice = {
@@ -344,108 +352,6 @@ export default function SessionTracker() {
             })()}
           </div>
 
-          {/* Predictions Panel */}
-          {games.length > 0 && (() => {
-            const predictions = getPredictions();
-            if (!predictions) return null;
-
-            return (
-              <div className="bg-[#0a0a0a] border-2 border-[#e85d2a] p-4 shadow-2xl shadow-[#e85d2a]/20">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="p-2 bg-[#e85d2a]/20 rounded">
-                    <Target className="w-6 h-6 text-[#e85d2a]" />
-                  </div>
-                  <h3 className="text-lg font-bold text-white uppercase tracking-wider">Predicciones</h3>
-                </div>
-
-                <div className="space-y-3">
-                  {/* Win Predictions */}
-                  {predictions.predictions.map((pred, idx) => (
-                    <div key={idx} className="bg-[#1a1a1a] border-l-4 border-[#e85d2a] p-3 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <TrendingUp className="w-5 h-5 text-[#e85d2a]" />
-                        <div>
-                          <p className="text-white font-bold">
-                            Si ganas {pred.games === 1 ? 'el próximo juego' : `los próximos ${pred.games} juegos`}
-                          </p>
-                          <p className="text-sm text-gray-400">
-                            Llegarás a <span className="text-[#e85d2a] font-bold">{Math.round(pred.mmr)} MMR</span>
-                            {pred.rank && ` (${getRankDisplayName(pred.rank)})`}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-[#e85d2a] font-bold text-lg">+{Math.round(pred.change)}</span>
-                    </div>
-                  ))}
-
-                  {/* Next Rank Goal */}
-                  {predictions.gamesForNextRank && (
-                    <div className="bg-[#1a1a1a] border-l-4 border-[#c23c2a] p-3">
-                      <div className="flex items-center gap-3">
-                        <Trophy className="w-5 h-5 text-[#c23c2a]" />
-                        <div>
-                          <p className="text-white font-bold">
-                            Para llegar a {getRankDisplayName(predictions.gamesForNextRank.targetRank)}
-                          </p>
-                          <p className="text-sm text-gray-400">
-                            Necesitas ganar <span className="text-[#c23c2a] font-bold">{predictions.gamesForNextRank.games} partidas</span>
-                            {' '}(<span className="text-[#c23c2a]">{predictions.gamesForNextRank.mmrNeeded} MMR</span> restantes)
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Win Rate Advice */}
-                  {predictions.winRateAdvice && (
-                    <div className={`border-l-4 p-3 ${
-                      predictions.winRateAdvice.type === 'streak' 
-                        ? 'bg-[#e85d2a]/10 border-[#e85d2a]' 
-                        : 'bg-yellow-900/10 border-yellow-600'
-                    }`}>
-                      <div className="flex items-center gap-3">
-                        <Lightbulb className={`w-5 h-5 ${
-                          predictions.winRateAdvice.type === 'streak' ? 'text-[#e85d2a]' : 'text-yellow-500'
-                        }`} />
-                        <div>
-                          {predictions.winRateAdvice.type === 'streak' ? (
-                            <>
-                              <p className="text-[#e85d2a] font-bold">
-                                🔥 ¡Racha ganadora de {predictions.winRateAdvice.streak}!
-                              </p>
-                              <p className="text-sm text-gray-400">
-                                Mantén el momentum. Estás en tu mejor momento.
-                              </p>
-                            </>
-                          ) : (
-                            <>
-                              <p className="text-yellow-500 font-bold">
-                                💡 Consejo: Recupera tu MMR
-                              </p>
-                              <p className="text-sm text-gray-400">
-                                Necesitas ganar <span className="text-yellow-500 font-bold">
-                                  {predictions.winRateAdvice.winsNeeded} de los próximos {predictions.winRateAdvice.totalGames} juegos
-                                </span> para recuperarte
-                              </p>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Average MMR Info */}
-                  <div className="bg-[#1a1a1a] p-3 border-t border-[#c23c2a]/30">
-                    <p className="text-xs text-gray-500 text-center">
-                      Basado en tu historial: <span className="text-[#e85d2a]">+{Math.round(predictions.avgWinMmr)}</span> por victoria, 
-                      <span className="text-red-500"> {Math.round(predictions.avgLossMmr)}</span> por derrota
-                    </p>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-
           {/* Add Game Buttons */}
           <div className="bg-[#0a0a0a] border-2 border-[#c23c2a] p-4 shadow-2xl shadow-[#c23c2a]/20">
             <div className="flex items-center gap-2 mb-3">
@@ -565,6 +471,135 @@ export default function SessionTracker() {
               </div>
             </div>
           )}
+
+          {/* Predictions Panel */}
+          {games.length > 0 && (() => {
+            const predictions = getPredictions();
+            if (!predictions) return null;
+
+            return (
+              <div className="bg-[#0a0a0a] border-2 border-[#e85d2a] p-4 shadow-2xl shadow-[#e85d2a]/20">
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="p-2 bg-[#e85d2a]/20 rounded">
+                    <Target className="w-6 h-6 text-[#e85d2a]" />
+                  </div>
+                  <h3 className="text-lg font-bold text-white uppercase tracking-wider">Predicciones</h3>
+                </div>
+
+                <div className="space-y-3">
+                  {/* Win Predictions */}
+                  {predictions.predictions.map((pred, idx) => (
+                    <div key={idx} className="bg-[#1a1a1a] border-l-4 border-[#e85d2a] p-3 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <TrendingUp className="w-5 h-5 text-[#e85d2a]" />
+                        <div>
+                          <p className="text-white font-bold">
+                            Si ganas {pred.games === 1 ? 'el próximo juego' : `los próximos ${pred.games} juegos`}
+                          </p>
+                          <p className="text-sm text-gray-400">
+                            Llegarás a <span className="text-[#e85d2a] font-bold">{Math.round(pred.mmr)} MMR</span>
+                            {pred.rank && ` (${getRankDisplayName(pred.rank)})`}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[#e85d2a] font-bold text-lg">+{Math.round(pred.change)}</span>
+                    </div>
+                  ))}
+
+                  {/* Next Rank Goal */}
+                  {predictions.gamesForNextRank && (
+                    <div className="bg-[#1a1a1a] border-l-4 border-[#c23c2a] p-3">
+                      <div className="flex items-center gap-3">
+                        <Trophy className="w-5 h-5 text-[#c23c2a]" />
+                        <div>
+                          <p className="text-white font-bold">
+                            Para llegar a {getRankDisplayName(predictions.gamesForNextRank.targetRank)}
+                          </p>
+                          <p className="text-sm text-gray-400">
+                            Necesitas ganar <span className="text-[#c23c2a] font-bold">{predictions.gamesForNextRank.games} partidas</span>
+                            {' '}(<span className="text-[#c23c2a]">{predictions.gamesForNextRank.mmrNeeded} MMR</span> restantes)
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Win Rate Advice */}
+                  {predictions.winRateAdvice && (
+                    <div className={`border-l-4 p-3 ${
+                      predictions.winRateAdvice.type === 'streak' 
+                        ? 'bg-[#e85d2a]/10 border-[#e85d2a]' 
+                        : predictions.winRateAdvice.type === 'severe'
+                          ? 'bg-red-900/20 border-red-600'
+                          : 'bg-yellow-900/10 border-yellow-600'
+                    }`}>
+                      <div className="flex items-center gap-3">
+                        <Lightbulb className={`w-5 h-5 ${
+                          predictions.winRateAdvice.type === 'streak' 
+                            ? 'text-[#e85d2a]' 
+                            : predictions.winRateAdvice.type === 'severe'
+                              ? 'text-red-500'
+                              : 'text-yellow-500'
+                        }`} />
+                        <div className="flex-1">
+                          {predictions.winRateAdvice.type === 'streak' ? (
+                            <>
+                              <p className="text-[#e85d2a] font-bold">
+                                🔥 ¡Racha ganadora de {predictions.winRateAdvice.streak}!
+                              </p>
+                              <p className="text-sm text-gray-400">
+                                Mantén el momentum. Estás en tu mejor momento.
+                              </p>
+                            </>
+                          ) : predictions.winRateAdvice.type === 'severe' ? (
+                            <>
+                              <p className="text-red-500 font-bold">
+                                ⚠️ Racha Perdedora Severa
+                              </p>
+                              <p className="text-sm text-gray-400 mb-2">
+                                {predictions.winRateAdvice.totalLosses} derrotas en esta sesión. 
+                                Has perdido <span className="text-red-400 font-bold">{Math.abs(predictions.winRateAdvice.currentChange)} MMR</span>
+                              </p>
+                              <div className="bg-red-950/30 p-2 rounded border border-red-800/30 mt-2">
+                                <p className="text-sm text-red-300 font-bold">
+                                  💡 Recomendación: Toma un descanso
+                                </p>
+                                <p className="text-xs text-gray-400 mt-1">
+                                  • Descansa 15-30 minutos<br/>
+                                  • Revisa tus replays<br/>
+                                  • Cambia de héroe/rol<br/>
+                                  • Vuelve cuando estés fresco
+                                </p>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-yellow-500 font-bold">
+                                💡 Consejo: Recupera tu MMR
+                              </p>
+                              <p className="text-sm text-gray-400">
+                                Necesitas ganar <span className="text-yellow-500 font-bold">
+                                  {predictions.winRateAdvice.winsNeeded} de los próximos {predictions.winRateAdvice.totalGames} juegos
+                                </span> para recuperarte
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Average MMR Info */}
+                  <div className="bg-[#1a1a1a] p-3 border-t border-[#c23c2a]/30">
+                    <p className="text-xs text-gray-500 text-center">
+                      Basado en tu historial: <span className="text-[#e85d2a]">+{Math.round(predictions.avgWinMmr)}</span> por victoria, 
+                      <span className="text-red-500"> {Math.round(predictions.avgLossMmr)}</span> por derrota
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

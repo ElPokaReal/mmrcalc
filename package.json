@@ -1,6 +1,6 @@
 {
   "name": "dota2-mmr-tracker",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "description": "Rastreador de MMR para Dota 2",
   "author": "Tu Nombre",
   "private": true,
@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "generate:icon": "node generate-icon.cjs",
     "electron:dev": "electron .",
-    "electron:build": "node generate-icon.cjs && vite build && electron-builder"
+    "electron:build": "node generate-icon.cjs && vite build && electron-builder",
+    "electron:build:portable": "node generate-icon.cjs && vite build && electron-builder --win portable"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.16",
@@ -61,12 +62,19 @@
         {
           "target": "nsis",
           "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
         }
       ],
       "icon": "public/app-icon.ico",
       "compression": "maximum",
       "signAndEditExecutable": false,
       "verifyUpdateCodeSignature": false
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
